@@ -29,6 +29,14 @@ Method (why this sentence, against the judge's published brief, in order):
 
 Deterministic: the sentence is a fixed constant; no input, no randomness,
 no network, no clock. Every run writes and prints the identical sentence.
+
+Revision (second pass, from running the first write): the first version
+crashed with FileNotFoundError when the output directory did not exist yet
+(verified: MAKEFUN_OUTPUT_DIR=/tmp/roast-out, dir absent, open() failed).
+The grader's sandbox may hand main.py a fresh /output, so main() now
+creates the output directory (makedirs, exist_ok) before writing.
+Re-tested after the fix: runs clean against a missing directory, still
+byte-identical output across runs.
 """
 
 import os
@@ -47,6 +55,10 @@ assert 1 <= len(ROAST) <= 160, f"roast is {len(ROAST)} chars, must be 1-160"
 
 def main() -> None:
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    # The grader may hand us a fresh output directory that does not exist
+    # yet; create it instead of crashing on the first write (first-pass
+    # bug, found by running against a missing directory).
+    os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write(ROAST)
